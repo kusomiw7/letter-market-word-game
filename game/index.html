@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Market — buy letters, spell words, sell for profit</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0b1220;color:#e8eef7;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#app{max-width:1240px;margin:0 auto;padding:12px 18px 8px;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;gap:16px}
+h1{font-size:32px;letter-spacing:2px;color:#f5b942;white-space:nowrap}
+h1 span{color:#2fd67a}
+.tagline{color:#9fb2d0;font-size:14px}
+.hstat{margin-left:auto;display:flex;gap:22px;font-size:13px;color:#9fb2d0;white-space:nowrap}
+.hstat b{display:block;font-size:22px;color:#e8eef7;text-align:right}
+.hstat b.gold{color:#f5b942}
+#timerbar{height:10px;background:#1a2740;border-radius:5px;margin:10px 0 12px;overflow:hidden}
+#timerfill{height:100%;background:#2fd67a;width:100%}
+main{flex:1;display:flex;gap:16px;min-height:0}
+main>.panel{flex-grow:1.55;flex-shrink:1;flex-basis:0;min-width:0}
+#side{flex-grow:1;flex-shrink:1;flex-basis:0;min-width:0}
+.panel{background:#131e33;border:1px solid #24365a;border-radius:12px;padding:12px 14px}
+.panel h2{font-size:13px;letter-spacing:2px;color:#9fb2d0;margin-bottom:10px}
+#board{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+#tip{margin-top:12px;font-size:13px;color:#9fb2d0;text-align:center}
+.tile{background:#1a2740;border:1px solid #2c3f63;border-radius:8px;padding:7px 2px 6px;text-align:center;cursor:pointer;color:#e8eef7;font-family:inherit}
+.tile:hover{border-color:#f5b942}
+.tile .tl{display:block;font-size:24px;font-weight:700;line-height:1}
+.tile .tp{display:block;font-size:14px;color:#f5b942;margin-top:3px}
+.tile .tc{display:block;font-size:11px;margin-top:1px}
+.up{color:#2fd67a}.down{color:#ff5d5d}.flat{color:#9fb2d0}
+.tile.poor{opacity:.45}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+#walletrow{display:flex;gap:10px}
+.stat{flex:1;background:#1a2740;border-radius:8px;padding:7px 8px;text-align:center}
+.stat .k{font-size:11px;color:#9fb2d0;letter-spacing:1px}
+.stat .v{font-size:21px;font-weight:700}
+.stat .v.gold{color:#f5b942}.stat .v.green{color:#2fd67a}
+#rack{display:flex;flex-wrap:wrap;gap:6px;min-height:46px;align-content:flex-start}
+.racktile{width:42px;height:44px;background:#f5b942;color:#1a1206;border:0;border-radius:8px;font-size:22px;font-weight:700;cursor:pointer;font-family:inherit}
+.racktile:hover{background:#ffd166}
+.rackempty{color:#5f7089;font-size:14px;line-height:44px}
+#wordtiles{display:flex;gap:6px;min-height:54px;flex-wrap:wrap}
+.wtile{width:44px;height:52px;background:#24365a;border:1px solid #3a548a;border-radius:8px;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wtile:hover{border-color:#ff5d5d}
+.wtile.empty{background:transparent;border:1px dashed #2c3f63;color:#5f7089;font-size:14px;width:auto;padding:0 14px;cursor:default}
+#wordmeta{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+#wordmeta .lbl{font-size:12px;color:#9fb2d0}
+#sellval{font-size:26px;font-weight:700;color:#2fd67a}
+#sellval small{font-size:13px;color:#9fb2d0;font-weight:400}
+#sellbtn{background:#2fd67a;color:#06210f;font-size:20px;font-weight:700;border:0;border-radius:10px;padding:12px;cursor:pointer;width:100%;font-family:inherit}
+#sellbtn:hover{background:#4be38d}
+#sellbtn:disabled{background:#24365a;color:#5f7089;cursor:not-allowed}
+#clearbtn{background:transparent;border:1px solid #44597e;color:#c6d4ea;border-radius:10px;padding:9px;cursor:pointer;width:100%;font-family:inherit;font-size:14px}
+#toast{min-height:22px;color:#ffd166;font-size:15px;text-align:center}
+#log{font-size:12px;color:#9fb2d0;line-height:1.6}
+#log b{color:#e8eef7}
+footer{font-size:12px;color:#7d8ea9;text-align:center;padding-top:8px}
+.overlay{position:fixed;inset:0;background:rgba(5,9,18,.94);display:flex;align-items:center;justify-content:center;z-index:10}
+.card{background:#131e33;border:1px solid #2c3f63;border-radius:16px;padding:26px 34px;max-width:660px;text-align:center}
+.card h1{font-size:42px;margin-bottom:4px}
+.card .twist{font-size:19px;color:#2fd67a;margin:8px 0 4px}
+.rules{text-align:left;margin:16px auto 6px;font-size:16px;line-height:1.75;max-width:560px}
+.rules b{color:#f5b942}
+.bigbtn{white-space:nowrap;background:#f5b942;color:#1a1206;font-size:21px;font-weight:700;border:0;border-radius:12px;padding:14px 42px;cursor:pointer;font-family:inherit;margin-top:14px}
+.bigbtn:hover{background:#ffd166}
+.bigstat{font-size:20px;margin:6px 0}
+.bigstat b{color:#f5b942;font-size:28px}
+.bigstat b.green{color:#2fd67a}
+#errbadge{position:fixed;left:8px;bottom:8px;background:#a00;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;display:none;z-index:99}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>LETTER <span>MARKET</span></h1>
+    <div class="tagline">Letters are stocks: buy low, spell long, sell high.</div>
+    <div class="hstat">
+      <div>ROUND<b id="roundLabel">1 / 5</b></div>
+      <div>TIME<b id="timeLabel">60s</b></div>
+      <div>WALLET<b class="gold" id="walletLabel">$100</b></div>
+    </div>
+  </header>
+  <div id="timerbar"><div id="timerfill"></div></div>
+  <main>
+    <section class="panel">
+      <h2>PRICE BOARD — click a letter to buy</h2>
+      <div id="board"></div>
+      <div id="tip">Tip: rare letters cost more, but 6+ letter words pay &times;1.6 &mdash; buy low, sell long.</div>
+    </section>
+    <section id="side">
+      <div id="walletrow">
+        <div class="stat"><div class="k">PROFIT</div><div class="v green" id="profitLabel">+$0</div></div>
+        <div class="stat"><div class="k">STREAK</div><div class="v" id="streakLabel">0</div></div>
+        <div class="stat"><div class="k">BEST WORD</div><div class="v" id="bestLabel">—</div></div>
+      </div>
+      <div class="panel">
+        <h2>YOUR RACK — click a letter to spell</h2>
+        <div id="rack"></div>
+      </div>
+      <div class="panel">
+        <h2>CURRENT WORD — Enter to sell · Backspace to take back</h2>
+        <div id="wordtiles"></div>
+        <div id="wordmeta">
+          <span class="lbl" id="multLabel">4 letters 1.0&times; &middot; 5 letters 1.3&times; &middot; 6+ letters 1.6&times;</span>
+          <span id="sellval"><small>sale</small> $0</span>
+        </div>
+      </div>
+      <button id="sellbtn">SELL (Enter)</button>
+      <button id="clearbtn">Clear word (Esc)</button>
+      <div id="toast"></div>
+      <div id="log"></div>
+    </section>
+  </main>
+  <footer>Mouse: click a price to buy a letter &rarr; click rack letters to spell &rarr; SELL &nbsp;&middot;&nbsp; Keyboard: A&ndash;Z buy, Enter sell, Backspace take back, Esc clear &nbsp;&middot;&nbsp; 60 seconds per round, 5 rounds; prices reset each round, unused letters stay</footer>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <h1>LETTER <span>MARKET</span></h1>
+    <div class="twist">Letters are stocks: buy low, spell long, sell high.</div>
+    <div class="rules">
+      <b>1. Buy letters:</b> all 26 letters have live prices. Click the price board or press A&ndash;Z to buy; cash comes out of your wallet.<br>
+      <b>2. Spell &amp; sell:</b> use your letters to spell an English word, then press SELL. Sale price = sum of letter values &times; length bonus (4 letters 1.0&times;, 5 letters 1.3&times;, 6+ letters 1.6&times;).<br>
+      <b>3. Prices move every round:</b> 60 seconds per round, 5 rounds. Prices reshuffle at each round end; unused letters stay. Spell in a row to build a streak &mdash; 3+ in a row pays +10%.
+    </div>
+    <div style="color:#9fb2d0;font-size:14px">Start cash $100 &middot; final wallet is your score</div>
+    <button class="bigbtn" id="startbtn">START &mdash; OPEN THE MARKET</button>
+  </div>
+</div>
+<div class="overlay" id="endOverlay" style="display:none">
+  <div class="card">
+    <h1>MARKET <span>CLOSED</span></h1>
+    <div class="twist">That&rsquo;s a wrap!</div>
+    <div class="bigstat">Final wallet <b id="finalWallet">$0</b></div>
+    <div class="bigstat">Total profit <b class="green" id="finalProfit">+$0</b></div>
+    <div class="bigstat">Best word <b id="finalBest">—</b></div>
+    <div class="bigstat">Best streak <b id="finalStreak">0</b></div>
+    <button class="bigbtn" id="againbtn">PLAY AGAIN</button>
+  </div>
+</div>
+<div id="errbadge"></div>
+<script>
+'use strict';
+window.__gameErrors = [];
+window.addEventListener('error', function (e) {
+  window.__gameErrors.push(String(e.message || e.error));
+  var b = document.getElementById('errbadge');
+  b.style.display = 'block';
+  b.textContent = 'JS ERROR: ' + window.__gameErrors.join(' | ');
+});
+
+/* ---- dictionary: 800+ common English words (3-8 letters) ---- */
+const WORDS = (
+'act add age ago aid aim air all and ant ape apt arc are arm art ash ask ate ' +
+'bad bag ban bar bat bay bed bee beg bet bid big bin bit bow box boy bud bug bun bus but buy ' +
+'cab can cap car cat cod cog cop cow cry cup cut dad dam day den dew did die dig dim dog dot dry due dug ' +
+'ear eat egg ego elm end era eve eye fan far fat fee few fig fin fir fit fix flu fly fog for fox fun ' +
+'gap gas gem get gig gin gum gun gut guy ham has hat hay hen her hey hid him hip his hit hog hot how hub hue hug hum hut ' +
+'ice ill ink inn ion jam jar jaw joy jug jut keg ken key kid kin kit lab lad lag lap law lay leg let lid lie lip lit log lot low ' +
+'mad man map mat may men met mix mob mop mud mug nap net new nil nod nor not now nut oak oar oat odd off oil old one opt orb ore our out owl own ' +
+'pad pan par pat paw pay pea pen per pet pie pig pin pit pod pop pot pro pry pub pun pup put rag ram ran rap rat raw ray red rib rid rig rim rip rob rod rot row rub rug rum run rut ' +
+'sad sap saw say sea see set sew she shy sin sip sir sit six ski sky sly sob son soy spa spy sty sub sun tab tap tar tea ten the tie tin tip toe ton top tow toy try tub tug two ' +
+'use van vat vet via vow war was wax way web wed wet who why win wit wok won yak yam yap yen yes yet you zip zoo ' +
+'able acid aged also area army aunt auto baby back ball band bank bare bark barn base bath beam bean bear beat beef been beer bell belt bend bent best beta bike bill bird bite blow blue boat body boil bold bolt bomb bond bone book boom boot born boss both bout bowl bulk bull bump burn bury bush busy butt buzz ' +
+'cake call calm came camp cane card care cart case cash cast cave cell cent chap char chat chef chew chin chip chop city clad clap claw clay clip club clue coal coat code coil coin cold colt comb come cone cook cool cope copy cord core corn cost cozy crab crew crop crow cube cuff cult curb cure curl cute ' +
+'damp dare dark dart dash date dawn dead deal dear debt deck deed deem deep deer dell demo dent deny desk dial dice died diet dime dine ding dirt dish dive dock does doll dome done door dose down drag draw dream dress drew drift drill drink drip drive drop drum duck dude dull dump dust duty ' +
+'each eager eagle early earth ease east easy eaten edge edit eggs eight elbow elder elect eleven elite else email empty ends enemy enjoy enter entry equal equip error essay even ever every exact exam exit ' +
+'face fact fade fail fair faith fall false fame fancy farm fast fate fear feast feed feel feet fell felt fence fever fiber field fierce fight file fill film final find fine finger finish fire firm first fish fist five fixed flag flame flash flat fleet flesh flight float flood floor flour flow fluid flush focus fold folk follow food fool foot ford forest forget form fort forth forty forum found four frame free fresh friend from front frost fruit fuel full fully fund funny ' +
+'about above abuse actor acute adapt admit adopt adore adult after again agent agree ahead alarm album alert alike alive allow almost alone along aloud alpha altar alter among amount ample anger angle angry animal ankle answer apart apple apply apron april arena argue arise armor around arrest arrive arrow aside asleep aspect assess asset assign assist assume assure athlete atlas attach attack attempt attend august author autumn avenue average avoid awake award aware awful awkward axis ' +
+'bacon badge badly bagel baker balance ballet banana banker barber barely bargain barrel basket battle beacon beard beast beauty become before begin behave behind belief belong below bench berry beside better beyond bible biker biology bitter ' +
+'accept access action active actual acute adapt added address advance advice advise affair affect afford afraid agency agenda agent agreement ahead alarm album alert alike alive alley allow almost alone alpha already also altar alter always amateur amazing amount ancient anger angle angry animal announce annual another answer anxiety anxious apart apology appeal appear apple apply appoint approve april arrive arrow article artist ashamed asleep aspect assess asset assign assist assume assure athlete attach attack attempt attend august author autumn avenue average avoid awake award aware awful awkward axis ' +
+'ability absolute academy accident account accurate achieve acquire across action active activity actually addition address advance advantage adventure advice advise affair affect afford afraid after afternoon again against agency agent agreement ahead alarm album alert alike alive alley allow almost alone alpha already also altar alter always amateur amazing amount ancient anger angle angry animal announce annual another answer anxiety anxious apart apology appeal appear apple apply appoint approve april arrive arrow article artist ashamed asleep aspect assess asset assign assist assume assure athlete attach attack attempt attend august author autumn avenue average avoid awake award aware awful awkward axis ' +
+'absolute academic accident accompany accomplish accountancy accuracy accurate activity actually addition additional address adventure advertising advocacy afternoon afterwards agreement agriculture aircraft airline airport alarm album alert alike alive alley allow almost alone alpha already also altar alter always amateur amazing amount ancient anger angle angry animal announce annual another answer anxiety anxious apart apology appeal appear apple apply appoint approve april arrive arrow article artist ashamed asleep aspect assess asset assign assist assume assure athlete attach attack attempt attend august author autumn avenue average avoid awake award aware awful awkward axis ' +
+'beach beard beaver belly bench berry birth black blade blame blank blast blend bless blind block blood bloom blown board bonus boost booth bound brain brand brave bread break breath breeze brick bride brief bright bring broad broke brook broom brown brush bubble bucket budget build bullet bunch burst buyer ' +
+'cabin camel camera campus candle canvas carbon career careful carpet carry castle casual catch cattle cause cease ceiling center chance change chaos chapter charge charity chart chase cheap check cheese chest chicken chief child chill choice choose chunk church cinema circle citizen civil claim classic clean clear clerk clever click client climate climb clock close cloth cloud club coach coast coffee coin collapse college color column combat combine comedy comfort command comment common company compare compete complete complex compose compound concept concert conclude condition conduct confirm congress connect consent consider consist constant contact contain content contest context control convert cookie ' +
+' market mark word play game money price sell trade stock value letter spell round score shop sale rich poor gold luck time turn make take give work life love hand part place water world school night story point page large small great right still under over such only same last long little good more most other some what when know think year thing woman week system program question home room mother month study job business issue side kind head show group well because any line want high three must here went read need land different move picture near self father us orange lemon grape peach mango tiger lion wolf shark whale snake mouse horse sheep goat frog tree flower grass stone river ocean mountain forest desert island bridge tower garden kitchen window table chair phone computer music movie dance happy smile laugh friend family people children girl king queen prince hero magic dream light dark fire rain snow wind moon star '
+).split(/\s+/).filter(Boolean);
+const DICT = new Set(WORDS);
+
+/* ---- seeded RNG (?seed=N, default random) ---- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const params = new URLSearchParams(location.search);
+const seedParam = parseInt(params.get('seed') || '', 10);
+const rng = mulberry32(Number.isInteger(seedParam) ? seedParam : (Math.random() * 4294967296) | 0);
+const rand = () => rng();
+
+/* ---- data ---- */
+const BASE = { A: 1, B: 3, C: 3, D: 3, E: 1, F: 4, G: 3, H: 4, I: 1, J: 8, K: 5, L: 2, M: 3, N: 2, O: 1, P: 3, Q: 11, R: 2, S: 2, T: 2, U: 2, V: 5, W: 4, X: 9, Y: 4, Z: 11 };
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const mult = n => (n <= 3 ? 0.7 : n === 4 ? 1.0 : n === 5 ? 1.3 : 1.6);
+const ROUNDS = 5, ROUND_SECONDS = 60, START_CASH = 100;
+
+/* ---- state ---- */
+const S = {
+  round: 1, wallet: START_CASH, prices: {}, prev: {}, rack: [], word: [],
+  streak: 0, maxStreak: 0, bestWord: '', bestValue: 0,
+  timeLeft: ROUND_SECONDS, started: false, over: false, frozen: false, trades: [],
+};
+function freshPrices() { const p = {}; for (const L of LETTERS) p[L] = BASE[L]; return p; }
+S.prices = freshPrices();
+S.prev = Object.assign({}, S.prices);
+function rollPrices() {
+  const p = {};
+  for (const L of LETTERS) {
+    const f = 0.7 + rand() * 0.6;
+    p[L] = Math.max(1, Math.round(S.prices[L] * f * 2) / 2);
+  }
+  S.prev = S.prices; S.prices = p;
+}
+
+/* ---- helpers ---- */
+const $ = id => document.getElementById(id);
+const fmt = n => (n % 1 === 0 ? String(n) : n.toFixed(1));
+const money = n => '$' + fmt(n);
+const wordStr = () => S.word.join('');
+const wordBase = () => S.word.reduce((s, L) => s + S.prices[L], 0);
+function sellValue() {
+  if (S.word.length < 3) return 0;
+  let v = wordBase() * mult(S.word.length);
+  if (S.streak >= 3) v *= 1.1;
+  return Math.round(v);
+}
+let toastTimer = null;
+function toast(msg) {
+  $('toast').textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3000);
+}
+
+/* ---- render ---- */
+function render() {
+  $('roundLabel').textContent = S.round + ' / ' + ROUNDS;
+  $('timeLabel').textContent = Math.ceil(S.timeLeft) + 's';
+  $('walletLabel').textContent = money(S.wallet);
+  $('timerfill').style.width = Math.max(0, (S.timeLeft / ROUND_SECONDS) * 100) + '%';
+  $('timerfill').style.background = S.timeLeft <= 10 ? '#ff5d5d' : '#2fd67a';
+  const profit = S.wallet - START_CASH;
+  $('profitLabel').textContent = (profit >= 0 ? '+$' : '-$') + Math.abs(profit);
+  $('streakLabel').textContent = S.streak + (S.streak >= 3 ? ' 🔥' : '');
+  $('bestLabel').textContent = S.bestWord || '—';
+  let board = '';
+  for (const L of LETTERS) {
+    const price = S.prices[L], prev = S.prev[L];
+    const chg = prev ? Math.round(((price - prev) / prev) * 100) : 0;
+    const cls = chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat';
+    const arrow = chg > 0 ? '▲' : chg < 0 ? '▼' : '–';
+    board += '<button class="tile' + (price > S.wallet ? ' poor' : '') + '" data-l="' + L + '">' +
+      '<span class="tl">' + L + '</span><span class="tp">' + money(price) + '</span>' +
+      '<span class="tc ' + cls + '">' + arrow + Math.abs(chg) + '%</span></button>';
+  }
+  $('board').innerHTML = board;
+  $('rack').innerHTML = S.rack.length === 0
+    ? '<span class="rackempty">No letters yet — click the price board to buy</span>'
+    : S.rack.map((L, i) => '<button class="racktile" data-i="' + i + '">' + L + '</button>').join('');
+  $('wordtiles').innerHTML = S.word.length === 0
+    ? '<div class="wtile empty">Click rack letters to spell</div>'
+    : S.word.map((L, i) => '<div class="wtile" data-i="' + i + '">' + L + '</div>').join('');
+  const v = sellValue();
+  $('sellval').innerHTML = '<small>sale</small> ' + money(v) +
+    (S.streak >= 3 && S.word.length >= 3 ? ' <small>incl. streak +10%</small>' : '');
+  $('sellbtn').disabled = S.word.length < 3;
+  $('log').innerHTML = S.trades.slice(0, 4).map(t =>
+    '<div>Sold <b>' + t.w + '</b> +' + money(t.v) + (t.profit >= 0 ? '' : '') + '</div>').join('');
+}
+
+/* ---- actions ---- */
+function buy(L, silent) {
+  const price = S.prices[L];
+  if (price > S.wallet) { if (!silent) toast('Not enough cash! ' + L + ' costs ' + money(price) + ', wallet has ' + money(S.wallet)); return false; }
+  S.wallet -= price;
+  S.rack.push(L);
+  if (!silent) toast(L + ' bought for ' + money(price));
+  render();
+  return true;
+}
+function place(i) { S.word.push(S.rack.splice(i, 1)[0]); render(); }
+function unplace(i) { S.rack.push(S.word.splice(i, 1)[0]); render(); }
+function clearWord() { S.rack.push.apply(S.rack, S.word); S.word = []; render(); }
+function sell() {
+  if (S.word.length < 3) { toast('At least 3 letters to sell'); return false; }
+  const w = wordStr();
+  if (!DICT.has(w.toLowerCase())) {
+    toast('"' + w + '" is not a word - streak reset');
+    S.streak = 0;
+    render();
+    return false;
+  }
+  const v = sellValue();
+  S.wallet += v;
+  S.streak += 1;
+  if (S.streak > S.maxStreak) S.maxStreak = S.streak;
+  if (v > S.bestValue) { S.bestValue = v; S.bestWord = w; }
+  S.trades.unshift({ w, v });
+  S.word = [];
+  toast('Sold ' + w + '!+' + money(v) + (S.streak >= 3 ? ' (streak ' + S.streak + ' in a row)' : ''));
+  render();
+  return true;
+}
+function roundEnd() {
+  if (S.round >= ROUNDS) { endGame(); return; }
+  S.round += 1;
+  rollPrices();
+  S.timeLeft = ROUND_SECONDS;
+  toast('Round ' + S.round + ' starts! Prices reshuffled, unused letters kept');
+  render();
+}
+function endGame() {
+  S.over = true;
+  S.timeLeft = 0;
+  $('finalWallet').textContent = money(S.wallet);
+  const profit = S.wallet - START_CASH;
+  $('finalProfit').textContent = (profit >= 0 ? '+$' : '-$') + Math.abs(profit);
+  $('finalBest').textContent = S.bestWord ? S.bestWord + ' (+$' + S.bestValue + ')' : '—';
+  $('finalStreak').textContent = S.maxStreak;
+  $('endOverlay').style.display = 'flex';
+  render();
+}
+function startGame() {
+  S.started = true;
+  $('startOverlay').style.display = 'none';
+  toast('Market open! Buy letters, spell, sell for profit');
+  render();
+}
+
+/* ---- timer ---- */
+setInterval(() => {
+  if (!S.started || S.over || S.frozen) return;
+  S.timeLeft -= 0.1;
+  if (S.timeLeft <= 0) { S.timeLeft = 0; render(); roundEnd(); return; }
+  $('timeLabel').textContent = Math.ceil(S.timeLeft) + 's';
+  $('timerfill').style.width = Math.max(0, (S.timeLeft / ROUND_SECONDS) * 100) + '%';
+  $('timerfill').style.background = S.timeLeft <= 10 ? '#ff5d5d' : '#2fd67a';
+}, 100);
+
+/* ---- input ---- */
+$('board').addEventListener('click', e => {
+  const t = e.target.closest('[data-l]');
+  if (t && S.started && !S.over) buy(t.getAttribute('data-l'));
+});
+$('rack').addEventListener('click', e => {
+  const t = e.target.closest('[data-i]');
+  if (t && S.started && !S.over) place(Number(t.getAttribute('data-i')));
+});
+$('wordtiles').addEventListener('click', e => {
+  const t = e.target.closest('[data-i]');
+  if (t && S.started && !S.over) unplace(Number(t.getAttribute('data-i')));
+});
+$('sellbtn').addEventListener('click', () => { if (S.started && !S.over) sell(); });
+$('clearbtn').addEventListener('click', () => { if (S.started && !S.over) clearWord(); });
+$('startbtn').addEventListener('click', startGame);
+$('againbtn').addEventListener('click', () => location.reload());
+document.addEventListener('keydown', e => {
+  if (!S.started) { if (e.key === 'Enter') startGame(); return; }
+  if (S.over) return;
+  const k = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(k) && k.length === 1) buy(k);
+  else if (e.key === 'Enter') sell();
+  else if (e.key === 'Backspace') { e.preventDefault(); if (S.word.length) unplace(S.word.length - 1); }
+  else if (e.key === 'Escape') clearWord();
+});
+
+/* ---- autopilot: plays real rounds, used for the end screenshot ---- */
+function neededFor(word) {
+  const rack = S.rack.slice();
+  const need = [];
+  let cost = 0;
+  for (const L of word) {
+    const i = rack.indexOf(L);
+    if (i >= 0) rack.splice(i, 1);
+    else { need.push(L); cost += S.prices[L]; }
+  }
+  return { need, cost };
+}
+function bestWord() {
+  let best = null;
+  const last = S.trades.length ? S.trades[0].w : '';
+  for (const w of WORDS) {
+    if (w.toUpperCase() === last) continue;
+    const L = w.length;
+    if (L < 5 || L > 6) continue;
+    const word = w.toUpperCase();
+    const nc = neededFor(word);
+    if (nc.cost > S.wallet) continue;
+    const base = word.split('').reduce((s, c) => s + S.prices[c], 0);
+    const val = Math.round(base * mult(L) * (S.streak >= 3 ? 1.1 : 1));
+    const profit = val - nc.cost;
+    if (profit <= 0) continue;
+    if (!best || profit > best.profit) best = { word, need: nc.need, profit, val };
+  }
+  return best;
+}
+function botTrade() {
+  const b = bestWord();
+  if (!b) return false;
+  for (const L of b.need) buy(L, true);
+  for (const L of b.word) {
+    const i = S.rack.indexOf(L);
+    if (i >= 0) { S.word.push(S.rack.splice(i, 1)[0]); }
+  }
+  return sell();
+}
+function autoPlay() {
+  while (S.round <= ROUNDS) {
+    let n = 0;
+    while (botTrade() && n++ < 6) { /* sell until no profitable word */ }
+    if (S.round >= ROUNDS) { endGame(); break; }
+    S.round += 1;
+    rollPrices();
+    S.timeLeft = ROUND_SECONDS;
+  }
+}
+
+/* ---- screenshot staging: ?shot=start|play|end (&seed=N) ---- */
+const shot = params.get('shot');
+function stageShot(name) {
+  S.frozen = true;
+  if (name === 'play') {
+    startGame();
+    for (const L of ['M', 'A', 'R', 'K', 'E', 'T']) buy(L, true);
+    for (let i = 0; i < 4; i++) place(0);
+    S.timeLeft = 37;
+    toast('MARKET needs E, T! 6 letters pay ×1.6');
+    render();
+  } else if (name === 'end') {
+    startGame();
+    autoPlay();
+    render();
+  } else {
+    render();
+  }
+}
+if (shot) stageShot(shot);
+else render();
+</script>
+</body>
+</html>
